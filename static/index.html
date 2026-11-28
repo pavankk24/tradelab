@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Trade Lab — Historical trade simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/styles.css"/>
+<script defer src="https://unpkg.com/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
+<script defer src="/static/app.js?v=8"></script></head>
+<body>
+<div class="shell">
+ <aside class="sidebar">
+  <div class="brand"><span class="logo">⌁</span><span>trade<span class="brand-accent">lab</span><small>HISTORICAL SIMULATOR</small></span></div>
+  <div class="sidebar-label">WORKSPACE</div><div class="nav-active"><span>▥</span> Trade simulator <span class="tag">LIVE</span></div>
+  <div class="sidebar-label">MARKET</div>
+  <label for="symbol">Stock ticker</label><div class="symbol-row"><input id="symbol" value="AAPL" placeholder="e.g. NVDA"/><button id="loadBtn" class="btn square" title="Load ticker">↗</button></div>
+  <div class="quick-tickers"><button data-ticker="AAPL">AAPL</button><button data-ticker="NVDA">NVDA</button><button data-ticker="TSLA">TSLA</button><button data-ticker="SPY">SPY</button></div>
+  <label for="interval">Candle timeframe</label><select id="interval"><option value="1m">1 minute</option><option value="5m">5 minutes</option><option value="15m">15 minutes</option><option value="30m">30 minutes</option><option value="1h">1 hour</option><option value="1d" selected>1 day</option><option value="1wk">1 week</option><option value="1mo">1 month</option></select>
+  <label for="period">Historical range</label><select id="period"></select><div id="customDates" hidden><label for="startDate">Start date</label><input type="date" id="startDate"/><label for="endDate">End date (inclusive)</label><input type="date" id="endDate"/><button id="applyDates" class="btn" style="width:100%;margin-top:12px">Load date range</button></div>
+  <div class="divider"></div>
+  <div class="sidebar-label">TRADE RULES <span class="hint" title="Changing these controls affects only newly added trades">ⓘ</span></div>
+  <label>Direction</label><div class="segmented" id="direction"><button class="active" data-direction="long">↗ Long / Buy</button><button data-direction="short">↘ Short / Sell</button></div>
+  <label for="stopPct">Stop loss <span class="input-unit">%</span></label><input id="stopPct" type="number" min="0.01" max="99" step="0.1" value="2"/>
+  <label for="rr">Risk-to-reward (1 : R)</label><input id="rr" type="number" min="0.1" max="100" step="0.25" value="2"/>
+  <label for="targetPct">Take profit <span class="input-unit">%</span></label><input id="targetPct" type="number" min="0.01" max="999" step="0.1" value="4"/>
+  <div class="control-note">Stop loss × reward ratio = take-profit %. Editing either reward or target updates the other.</div>
+  
+  
+  <label for="quantity">Quantity (shares)</label><input id="quantity" type="number" min="1" step="1" value="100"/>
+  <div class="control-note">Trade outcomes use each subsequent candle's high/low. If both levels hit within one candle, stop loss wins (conservative).</div>
+  <div class="sidebar-bottom">Practice only · Not live trading<br>Market data: Yahoo Finance</div>
+ </aside>
+ <main class="main">
+  <header class="topbar"><div><span class="breadcrumb">Workspace</span><span class="slash">/</span>Trading simulator</div><span class="status"><i></i> Historical backtesting</span></header>
+  <section class="heading"><div><div class="eyebrow">STRATEGY PLAYGROUND <span class="dash">—</span> CLICK-TO-TRADE</div><h1>Test your instincts.<br/><span>See the results.</span></h1><p>Pick a candle, simulate a position, and see if price reaches your stop or target first.</p></div><div class="heading-actions"><button class="btn ghost" id="undoBtn">↶ Undo last</button><button class="btn ghost danger" id="clearBtn">✕ Clear trades</button></div></section>
+  <section class="stats">
+   <div class="stat"><div class="stat-label">TOTAL TRADES <span>↗</span></div><div class="stat-value" id="total">0</div><div class="stat-foot">Trades placed</div></div>
+   <div class="stat"><div class="stat-label">WIN RATE <span>◎</span></div><div class="stat-value" id="winrate">—</div><div class="stat-foot"><span class="green" id="wins">0 wins</span><span class="dot-sep">·</span><span class="red" id="losses">0 losses</span></div></div>
+   <div class="stat"><div class="stat-label">NET P/L <span>↗</span></div><div class="stat-value" id="netReturn">—</div><div class="stat-foot">Total realized dollar profit / loss</div></div>
+   <div class="stat"><div class="stat-label">AVG. R-MULTIPLE <span>⌁</span></div><div class="stat-value" id="averageR">—</div><div class="stat-foot">Closed trades only</div></div>
+  </section>
+  <section class="chart-card">
+   <div class="chart-head"><div class="chart-ident"><div class="ticker-icon" id="tickerIcon">A</div><div><h2 id="chartTitle">Apple Inc. <small id="chartSymbol">AAPL</small></h2><p id="chartSubtitle">Daily candles · 1 year</p></div></div><div class="chart-meta"><span id="lastPrice">—</span><span id="priceChange">Historical OHLC</span></div></div>
+   <div class="chart-tools"><span class="chart-hint"><span class="click-icon">⊕</span> Click any candle to place a <strong id="modeText">LONG</strong> trade</span><span class="legend"><i class="entry"></i> Entry <i class="target"></i> Target <i class="stop"></i> Stop</span></div>
+   <div class="chart-wrap"><div id="chart"></div><div id="chartOverlay" class="chart-overlay"><div class="spinner"></div> Loading stock chart...</div></div>
+   <div class="chart-foot"><span id="dataInfo">Loading historical data…</span><span>Scroll to zoom · Drag to pan · Click to enter</span></div>
+  </section>
+  <section class="trades-card"><div class="trades-head"><div><div class="eyebrow">PERFORMANCE LOG</div><h2>Your trade journal</h2><p>Every click records an independent trade with its own share quantity and dollar profit or loss.</p></div><div class="journal-actions"><button id="exportBtn" class="btn ghost">⇩ Export CSV</button><div class="pill" id="goalPill">0 trades placed</div></div></div>
+   <div class="table-scroll"><table><thead><tr><th>#</th><th>ENTRY DATE</th><th>SIDE</th><th>ENTRY</th><th>STOP</th><th>TARGET</th><th>EXIT DATE</th><th>DAYS HELD</th><th>EXIT</th><th>RESULT</th><th>RETURN</th><th>QTY</th><th>RISK $</th><th>TARGET $</th><th>P/L $</th><th></th></tr></thead><tbody id="tradeRows"><tr><td colspan="16" class="empty-state">No trades yet. Click any candle on the chart to start testing your strategy.</td></tr></tbody></table></div>
+  </section>
+  <footer>Historical trading simulator · Intrabar hit order is unknown · No commissions, slippage, or gaps beyond OHLC modeled · Powered by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView Lightweight Charts</a></footer>
+ </main>
+</div>
+<div id="toast" class="toast" role="status"></div>
+</body></html>
